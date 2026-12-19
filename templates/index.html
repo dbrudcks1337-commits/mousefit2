@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}홈{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>스펙표 말고,<br>내 손에 맞는 마우스를 찾아요</h1>
+  <p>게이밍 마우스는 손 크기와 쥐는 방식(그립)에 따라 맞는 크기가 달라요. 하지만 대부분 온라인으로 사서 직접 쥐어 볼 수가 없죠.
+     손 길이와 그립, 예산만 입력하면 {{ count }}종의 마우스 중에서 잘 맞을 모델을 크기 적합도와 이유와 함께 추천해 드려요.</p>
+  <p style="margin-top:22px">
+    <a class="btn" href="{{ url_for('diagnose') }}">손 진단 시작하기</a>
+    <a class="btn ghost" href="{{ url_for('mice_list') }}">전체 마우스 보기</a>
+  </p>
+</section>
+
+<section class="grid grid-3">
+  <div class="card feature">
+    <div class="num">01</div>
+    <h3>손 진단·추천</h3>
+    <p class="muted small">손 길이와 그립으로 적정 마우스 길이를 계산하고, 예산·모양·무게·기능 조건과 성능 스펙을 함께 따져 추천해요.</p>
+  </div>
+  <div class="card feature">
+    <div class="num">02</div>
+    <h3>크기 비교</h3>
+    <p class="muted small">최대 3개 마우스를 실제 길이 비율로 나란히 놓고, 스펙 표와 그래프로 비교해요.</p>
+  </div>
+  <div class="card feature">
+    <div class="num">03</div>
+    <h3>진단 통계</h3>
+    <p class="muted small">다른 사용자들의 손 크기와 그립 분포, 가장 많이 추천된 마우스를 확인해요.</p>
+  </div>
+</section>
+{% endblock %}

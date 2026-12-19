@@ -1,0 +1,23 @@
+{# 마우스 윗면 실루엣 (SVG)
+   - 높이를 실제 길이(mm)에 비례하게 그려서, 여러 개를 나란히 놓으면 크기 차이가 보인다.
+   - 너비 데이터는 없어서 길이의 약 50%로 가정한 '모양 예시'다. #}
+{% macro mouse_svg(m, px_per_mm=2.2) -%}
+{% set h = (m.length_mm * px_per_mm) | round(1) %}
+{% set w = (h * 0.5) | round(1) %}
+{% set color = '#f472b6' if m.shape == '비대칭' else '#4f8cff' %}
+<svg width="{{ w }}" height="{{ h }}" viewBox="0 0 60 120" role="img" aria-label="{{ m.model }} 크기 예시">
+  {% if m.shape == '비대칭' %}
+  <path d="M27 2 C47 2 56 16 57 38 C58 66 54 98 46 112 C40 118 20 118 13 110 C6 98 8 72 5 54 C2 40 7 2 27 2 Z"
+        fill="{{ color }}" fill-opacity=".18" stroke="{{ color }}" stroke-width="1.5"/>
+  {% else %}
+  <path d="M30 2 C50 2 56 18 56 40 C56 70 54 100 46 112 C40 118 20 118 14 112 C6 100 4 70 4 40 C4 18 10 2 30 2 Z"
+        fill="{{ color }}" fill-opacity=".18" stroke="{{ color }}" stroke-width="1.5"/>
+  {% endif %}
+  <line x1="30" y1="3" x2="30" y2="42" stroke="{{ color }}" stroke-width="1"/>
+  <rect x="27.5" y="12" width="5" height="12" rx="2.5" fill="{{ color }}" fill-opacity=".6"/>
+</svg>
+{%- endmacro %}
+
+{% macro shape_badge(shape) -%}
+<span class="badge {{ 'asym' if shape == '비대칭' else 'sym' }}">{{ shape }}</span>
+{%- endmacro %}

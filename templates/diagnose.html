@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}손 진단{% endblock %}
+
+{% block content %}
+<h1>손 진단</h1>
+<p class="muted">예산·모양·무게·기능을 고르면 그 조건에 맞는 마우스만 추천해요. 입력한 내용은 추천 계산과 진단 통계에만 쓰여요.</p>
+
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+<form method="post" class="card" style="margin-top:18px">
+  <div class="form-row">
+    <label class="title">1. 손 크기</label>
+    <div class="choices" id="handMode">
+      <label class="choice"><input type="radio" name="hand_mode" value="exact" checked><span>직접 입력<small>자로 재서 cm 입력</small></span></label>
+      <label class="choice"><input type="radio" name="hand_mode" value="small"><span>작은 편<small>17cm 미만</small></span></label>
+      <label class="choice"><input type="radio" name="hand_mode" value="medium"><span>보통<small>17~19.5cm</small></span></label>
+      <label class="choice"><input type="radio" name="hand_mode" value="large"><span>큰 편<small>19.5cm 초과</small></span></label>
+    </div>
+    <div class="howto" id="exactBox" style="margin-top:14px">
+      <svg width="70" height="100" viewBox="0 0 70 100" aria-hidden="true">
+        <path d="M20 95 L20 45 L14 20 Q14 14 19 15 L26 38 L27 8 Q28 3 32 4 L33 36 L37 5 Q38 1 42 3 L41 38 L48 12 Q50 8 53 11 L48 45 L56 34 Q60 31 62 35 L50 62 L48 95 Z"
+              fill="none" stroke="#9aa1b2" stroke-width="1.5"/>
+        <line x1="5" y1="95" x2="5" y2="4" stroke="#36d399" stroke-width="2"/>
+        <line x1="1" y1="95" x2="9" y2="95" stroke="#36d399" stroke-width="2"/>
+        <line x1="1" y1="4" x2="9" y2="4" stroke="#36d399" stroke-width="2"/>
+      </svg>
+      <div>
+        <input type="number" id="hand_length" name="hand_length" step="0.1" min="13" max="25" placeholder="예: 18.5" required>
+        <span class="muted">cm</span>
+        <p class="muted small" style="margin:6px 0 0">손목의 가장 아래 주름부터 가운뎃손가락 끝까지 자로 재 주세요.</p>
+      </div>
+    </div>
+    <p class="muted small" id="roughNote" style="display:none; margin:10px 0 0">자가 없으면 대략적인 크기로 계산해요. 정확히 재면 추천이 더 정확해져요.</p>
+  </div>
+
+  <div class="form-row">
+    <label class="title">2. 마우스를 쥐는 방식(그립)</label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="grip" value="palm"><span>팜<small>손바닥 전체를 얹음</small></span></label>
+      <label class="choice"><input type="radio" name="grip" value="claw" checked><span>클로<small>손가락을 세워 잡음</small></span></label>
+      <label class="choice"><input type="radio" name="grip" value="fingertip"><span>핑거팁<small>손끝으로만 잡음</small></span></label>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label class="title">3. 주로 쓰는 손</label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="hand" value="right" checked><span>오른손</span></label>
+      <label class="choice"><input type="radio" name="hand" value="left"><span>왼손<small>비대칭(오른손용) 제외</small></span></label>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label class="title" for="budget">4. 최대 예산</label>
+    <select id="budget" name="budget">
+      <option value="">제한 없음</option>
+      <option value="50000">5만 원 이하</option>
+      <option value="100000">10만 원 이하</option>
+      <option value="150000">15만 원 이하</option>
+      <option value="200000">20만 원 이하</option>
+    </select>
+  </div>
+
+  <div class="form-row">
+    <label class="title">5. 선호하는 모양</label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="shape" value="any" checked><span>상관없음</span></label>
+      <label class="choice"><input type="radio" name="shape" value="대칭"><span>대칭형<small>좌우가 같은 모양</small></span></label>
+      <label class="choice"><input type="radio" name="shape" value="비대칭"><span>비대칭형<small>오른손 인체공학</small></span></label>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label class="title">6. 선호하는 무게</label>
+    <div class="choices">
+      {% for key, v in weight_range.items() %}
+      <label class="choice"><input type="radio" name="weight" value="{{ key }}" {{ 'checked' if key == 'any' }}><span>{{ v[2] }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label class="title">7. 꼭 있어야 하는 기능 <span class="muted small">(고르면 이 기능이 있는 마우스만 추천해요)</span></label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="feature" value="" checked><span>상관없음</span></label>
+      {% for f in features %}
+      <label class="choice"><input type="radio" name="feature" value="{{ f }}"><span>{{ f }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-row">
+    <label class="title">8. 크기가 비슷하게 맞으면 무엇을 먼저 볼까요?</label>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="priority" value="perf" checked><span>성능 우선<small>폴링레이트·센서 스펙 높은 순</small></span></label>
+      <label class="choice"><input type="radio" name="priority" value="value"><span>가성비 우선<small>가격 낮은 순</small></span></label>
+    </div>
+  </div>
+
+  <button class="btn" type="submit">추천 받기</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // '직접 입력'일 때만 손 길이 칸을 보여 주고 필수로 만든다
+  const radios = document.querySelectorAll('input[name=hand_mode]');
+  const box = document.getElementById('exactBox'), note = document.getElementById('roughNote');
+  const input = document.getElementById('hand_length');
+  function sync() {
+    const exact = document.querySelector('input[name=hand_mode]:checked').value === 'exact';
+    box.style.display = exact ? 'flex' : 'none';
+    note.style.display = exact ? 'none' : 'block';
+    input.required = exact;
+  }
+  radios.forEach(r => r.addEventListener('change', sync));
+  sync();
+</script>
+{% endblock %}

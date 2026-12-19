@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}진단 통계{% endblock %}
+{% block content %}
+<h1>진단 통계</h1>
+<p class="muted">지금까지 진행된 손 진단 {{ s.total }}건을 모았어요. 어떤 손과 그립을 가진 사람이 많이 쓰는지, 어떤 마우스가 많이 추천됐는지 볼 수 있어요.</p>
+
+{% if s.total == 0 %}
+<div class="card"><p>아직 진단 기록이 없어요. <a href="{{ url_for('diagnose') }}">첫 진단을 해 보세요.</a></p></div>
+{% else %}
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>그립 분포</h3><div class="chart-box"><canvas id="gripChart"></canvas></div></div>
+  <div class="card"><h3>손 길이 분포 (cm)</h3><div class="chart-box"><canvas id="handChart"></canvas></div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+  <div class="card">
+    <h3>1순위로 가장 많이 추천된 마우스</h3>
+    <table>
+      {% for t in s.tops %}
+      <tr><td>{{ loop.index }}</td><td>{{ t.brand }} {{ t.model }}</td><td class="num">{{ t.n }}회</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>최근 진단</h3>
+    <table>
+      {% for d in s.recent %}
+      <tr><td class="muted small">{{ d.created_at[5:16] }}</td><td>{{ d.hand_length }}cm · {{ grip_label[d.grip] }}</td><td class="small">{{ d.model or '추천 없음' }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if s.total %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+  Chart.defaults.color = '#9aa1b2';
+  Chart.defaults.borderColor = '#2a2f3a';
+  const gripLabel = {{ grip_label | tojson }};
+  const grips = {{ s.grips | tojson }};
+  const hands = {{ s.hands | tojson }};
+  new Chart(document.getElementById('gripChart'), {
+    type: 'doughnut',
+    data: { labels: grips.map(g => gripLabel[g.grip]),
+            datasets: [{ data: grips.map(g => g.n), backgroundColor: ['#4f8cff', '#36d399', '#f5a524'], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false }
+  });
+  new Chart(document.getElementById('handChart'), {
+    type: 'bar',
+    data: { labels: hands.map(h => h.cm + 'cm대'),
+            datasets: [{ data: hands.map(h => h.n), backgroundColor: '#4f8cff', borderRadius: 6 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+               scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

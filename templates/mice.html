@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import shape_badge %}
+{% block title %}전체 마우스{% endblock %}
+{% block content %}
+<h1>전체 마우스 <span class="muted" style="font-size:1rem">{{ mice | length }}개</span></h1>
+
+{# 현재 필터를 유지하면서 하나만 바꾼 주소를 만든다 #}
+{% macro link(t=tier, s=shape, o=sort) %}{{ url_for('mice_list', tier=t or None, shape=s or None, sort=o) }}{% endmacro %}
+
+<div class="filters">
+  <span class="muted small">가격대</span>
+  <a href="{{ link(t='') }}" class="{{ 'on' if not tier }}">전체</a>
+  {% for t in tiers %}
+  <a href="{{ link(t=t) }}" class="{{ 'on' if tier == t }}">{{ t }} <span class="small">({{ tier_desc[t] }})</span></a>
+  {% endfor %}
+</div>
+<div class="filters">
+  <span class="muted small">모양</span>
+  <a href="{{ link(s='') }}" class="{{ 'on' if not shape }}">전체</a>
+  <a href="{{ link(s='대칭') }}" class="{{ 'on' if shape == '대칭' }}">대칭</a>
+  <a href="{{ link(s='비대칭') }}" class="{{ 'on' if shape == '비대칭' }}">비대칭</a>
+  <span class="muted small" style="margin-left:14px">정렬</span>
+  <a href="{{ link(o='price') }}" class="{{ 'on' if sort == 'price' }}">가격순</a>
+  <a href="{{ link(o='weight') }}" class="{{ 'on' if sort == 'weight' }}">가벼운순</a>
+  <a href="{{ link(o='length') }}" class="{{ 'on' if sort == 'length' }}">짧은순</a>
+  <a href="{{ link(o='perf') }}" class="{{ 'on' if sort == 'perf' }}">성능순</a>
+</div>
+
+<form action="{{ url_for('compare') }}" method="get" id="cmpForm">
+<div class="card table-wrap" style="padding:8px 14px">
+  <table>
+    <thead>
+      <tr><th>비교</th><th>브랜드 · 모델</th><th>모양</th><th class="num">길이</th><th class="num">무게</th><th>연결</th><th class="num">폴링레이트</th><th>센서 (최대 IPS)</th><th class="num">배터리</th><th class="num">판매가</th><th>가격대</th></tr>
+    </thead>
+    <tbody>
+      {% for m in mice %}
+      <tr>
+        <td><input type="checkbox" name="id" value="{{ m.id }}" class="cmp"></td>
+        <td><span class="muted small">{{ m.brand }}</span><br>{{ m.model }}{% if m.features %} <span class="badge feat">{{ m.features }}</span>{% endif %}</td>
+        <td>{{ shape_badge(m.shape) }}</td>
+        <td class="num">{{ m.length_mm }}mm</td>
+        <td class="num">{{ m.weight_g }}g</td>
+        <td>{{ m.connection }}</td>
+        <td class="num">{{ '{:,}Hz'.format(m.polling_hz) if m.polling_hz else '-' }}</td>
+        <td class="small">{{ m.sensor or '-' }}{% if m.ips %}<br><span class="muted">{{ m.ips }}IPS</span>{% endif %}</td>
+        <td class="num">{{ '{}mAh'.format(m.battery_mah) if m.battery_mah else '-' }}</td>
+        <td class="num">{{ m.price | won }}</td>
+        <td>{{ m.tier or '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="11" class="muted center">조건에 맞는 마우스가 없어요.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p style="margin-top:16px"><button class="btn" type="submit" id="cmpBtn" disabled>선택한 마우스 비교 (최대 3개)</button></p>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // 체크박스는 최대 3개까지만 선택되게 하고, 1개 이상 고르면 비교 버튼을 켠다
+  const boxes = document.querySelectorAll('.cmp');
+  const btn = document.getElementById('cmpBtn');
+  boxes.forEach(b => b.addEventListener('change', () => {
+    const checked = [...boxes].filter(x => x.checked);
+    if (checked.length > 3) { b.checked = false; alert('최대 3개까지 비교할 수 있어요.'); }
+    btn.disabled = [...boxes].filter(x => x.checked).length === 0;
+  }));
+</script>
+{% endblock %}

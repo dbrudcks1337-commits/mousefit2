@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import shape_badge, mouse_svg %}
+{% block title %}추천 결과{% endblock %}
+{% block content %}
+{# 자(ruler) 그림의 범위: 110mm ~ 135mm #}
+{% macro pos(x) %}{% set c = [[x, 110] | max, 135] | min %}{{ ((c - 110) / 25 * 100) | round(1) }}{% endmacro %}
+
+<h1>추천 결과</h1>
+<div class="card">
+  <div class="summary">
+    <div>
+      <div class="muted small">내 손</div>
+      <div>{% if estimated %}<b>{{ size_label }}</b> (대표값 {{ hand_cm }}cm로 계산){% else %}<b>{{ hand_cm }}cm</b> ({{ size_label }}){% endif %} · {{ grip_label }} · {{ '왼손' if hand == 'left' else '오른손' }}</div>
+      <div class="muted small" style="margin-top:4px">
+        예산 {{ budget | won if budget else '제한 없음' }} · 모양 {{ '상관없음' if shape_pref == 'any' else shape_pref }} · 무게 {{ weight_label }}{% if want_feature %} · 기능 {{ want_feature }}{% endif %} · {{ priority_label }}
+      </div>
+    </div>
+    <div>
+      <div class="muted small">적정 마우스 길이</div>
+      <div class="big">{{ r.ideal }}mm</div>
+      <div class="muted small">{{ r.range[0] }} ~ {{ r.range[1] }}mm 범위면 가장 잘 맞아요</div>
+    </div>
+  </div>
+
+  <div class="ruler" aria-label="적정 길이와 추천 마우스 길이">
+    <div class="bar"></div>
+    <div class="band" style="left: {{ pos(r.range[0]) }}%; width: {{ (pos(r.range[1])|float) - (pos(r.range[0])|float) }}%"></div>
+    {% for m in r.results %}
+    <div class="dot" style="left: {{ pos(m.length_mm) }}%" title="{{ m.model }} {{ m.length_mm }}mm"><b>{{ loop.index }}</b></div>
+    {% endfor %}
+    {% for t in range(110, 136, 5) %}
+    <div class="tick" style="left: {{ pos(t) }}%">{{ t }}mm</div>
+    {% endfor %}
+  </div>
+  <p class="muted small" style="margin:0">초록 구간이 적정 길이, 파란 점이 추천 순위별 마우스 길이예요.</p>
+</div>
+
+{% if estimated %}
+<div class="card" style="margin-top:16px; border-color: var(--warn)">
+  <b>대략적인 손 크기로 계산했어요.</b>
+  <span class="muted">자로 손 길이를 재서 다시 진단하면 더 정확한 추천을 받을 수 있어요. <a href="{{ url_for('diagnose') }}">다시 진단하기</a></span>
+</div>
+{% endif %}
+
+{% if r.results and r.results[0].score.fit_level == 'far' %}
+<div class="error" style="margin-top:16px">목록에 적정 길이({{ r.ideal }}mm)와 비슷한 마우스가 없어서, 가장 가까운 크기 순으로 보여드려요.</div>
+{% endif %}
+
+{% if not r.results %}
+<div class="card" style="margin-top:16px">
+  <h3>조건에 맞는 마우스가 없어요</h3>
+  <p class="muted">고른 조건(예산·모양·무게·기능)을 모두 만족하는 마우스가 없어요. 조건 하나를 '상관없음'으로 바꾸거나 예산을 늘려 보세요.</p>
+  <a class="btn ghost" href="{{ url_for('diagnose') }}">다시 진단하기</a>
+</div>
+{% else %}
+<p class="muted small" style="margin:22px 0 10px">
+  후보 {{ r.candidate_count }}개 중 상위 {{ r.results | length }}개
+  {% if r.excluded.budget %}· 예산 초과 {{ r.excluded.budget }}개 제외{% endif %}
+  {% if r.excluded.lefty %}· 왼손 사용으로 비대칭 {{ r.excluded.lefty }}개 제외{% endif %}
+  {% if r.excluded.shape %}· 다른 모양 {{ r.excluded.shape }}개 제외{% endif %}
+  {% if r.excluded.weight %}· 원하는 무게 밖 {{ r.excluded.weight }}개 제외{% endif %}
+  {% if r.excluded.feature %}· {{ want_feature }} 없는 모델 {{ r.excluded.feature }}개 제외{% endif %}
+</p>
+
+<div class="grid">
+  {% for m in r.results %}
+  <div class="card result {{ 'first' if loop.first }}">
+    <div class="rank">{{ loop.index }}</div>
+    <div>
+      <div class="muted small">{{ m.brand }}</div>
+      <h3>{{ m.model }}</h3>
+      <div style="margin-top:4px">
+        {{ shape_badge(m.shape) }}
+        <span class="badge">{{ m.length_mm }}mm</span>
+        <span class="badge">{{ m.weight_g }}g</span>
+        <span class="badge">{{ m.price | won }}</span>
+        {% if m.features %}<span class="badge feat">{{ m.features }}</span>{% endif %}
+      </div>
+      <ul>{% for reason in m.score.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    </div>
+    <div class="fit fit-{{ m.score.fit_level }}">
+      <div class="muted small">크기 적합도</div>
+      <div class="fit-label">{{ m.score.fit }}</div>
+      <div class="muted small">적정 길이와 {{ '%+.1f' | format(m.score.diff) }}mm</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div style="margin-top:22px; display:flex; gap:10px; flex-wrap:wrap">
+  <a class="btn" href="{{ url_for('compare') }}?{% for m in r.results[:3] %}id={{ m.id }}&{% endfor %}">상위 3개 비교하기</a>
+  <a class="btn ghost" href="{{ url_for('diagnose') }}">다시 진단하기</a>
+</div>
+
+<details class="card" style="margin-top:22px">
+  <summary><b>순위는 이렇게 정해요</b></summary>
+  <ul class="muted small">
+    <li>적정 길이 = 122mm + (손 길이 − 18.25cm) × 3.5mm + 그립 보정(팜 +4mm · 클로 0 · 핑거팁 −5mm)</li>
+    <li>고른 조건(예산·모양·무게·기능)에 맞지 않는 마우스와, 왼손 사용자에게 맞지 않는 비대칭(오른손용) 마우스는 처음부터 제외해요.</li>
+    <li>남은 마우스는 아래 순서로 줄을 세워요. 앞 기준이 같을 때만 다음 기준을 봐요.
+      <ol>
+        <li>크기: 적정 길이 ±3mm(잘 맞음) → ±7mm(조금 차이) → 그 밖. 잘 맞음 구간 밖이면 적정 길이에 가까운 순을 먼저 봐요.</li>
+        <li>성능 우선이면 폴링레이트 → 센서 최대 IPS → 상위 모델(가격 높은 순), 가성비 우선이면 가격 낮은 순</li>
+        <li>마지막으로 적정 길이에 더 가까운 순</li>
+      </ol>
+    </li>
+    <li>크기 적합도: 적정 길이와 ±1mm 매우 잘 맞음 · ±3mm 잘 맞음 · 7mm까지 조금 큼/작음 · 그 이상 큼/작음</li>
+    <li>성능은 직접 측정한 반응 속도가 아니라 제조사가 공개한 스펙(폴링레이트, 센서 최대 IPS)이에요.</li>
+    <li>적정 길이 공식은 커뮤니티에서 쓰는 경험칙을 단순화한 값이라, 최종 선택 전에 직접 쥐어 보는 걸 추천해요.</li>
+  </ul>
+</details>
+{% endif %}
+{% endblock %}

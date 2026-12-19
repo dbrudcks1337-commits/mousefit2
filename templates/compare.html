@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import shape_badge, mouse_svg %}
+{% block title %}비교하기{% endblock %}
+{% block content %}
+<h1>마우스 비교</h1>
+<p class="muted">최대 3개를 골라 크기·무게·가격을 나란히 비교해요.</p>
+
+<form method="get" class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+  {% for i in range(3) %}
+  <select name="id">
+    <option value="">— 마우스 {{ i + 1 }} 선택 —</option>
+    {% for m in all_mice %}
+    <option value="{{ m.id }}" {{ 'selected' if ids[i] is defined and ids[i] == m.id }}>{{ m.brand }} {{ m.model }}</option>
+    {% endfor %}
+  </select>
+  {% endfor %}
+  <button class="btn" type="submit">비교</button>
+</form>
+
+{% if selected %}
+<div class="card" style="margin-top:18px">
+  <h3>크기 비교 <span class="muted small">(길이를 실제 비율로 그린 윗면 모양 예시)</span></h3>
+  <div class="silhouettes">
+    {% for m in selected %}
+    <figure>
+      {{ mouse_svg(m) }}
+      <figcaption>{{ m.model }}<br>{{ m.length_mm }}mm · {{ m.weight_g }}g</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card table-wrap" style="margin-top:18px">
+  <table>
+    <tr><th></th>{% for m in selected %}<th>{{ m.brand }}<br><span style="color:var(--text)">{{ m.model }}</span></th>{% endfor %}</tr>
+    <tr><td class="muted">모양</td>{% for m in selected %}<td>{{ shape_badge(m.shape) }}</td>{% endfor %}</tr>
+    <tr><td class="muted">길이</td>{% for m in selected %}<td>{{ m.length_mm }}mm</td>{% endfor %}</tr>
+    <tr><td class="muted">무게</td>{% for m in selected %}<td>{{ m.weight_g }}g</td>{% endfor %}</tr>
+    <tr><td class="muted">연결</td>{% for m in selected %}<td>{{ m.connection }}</td>{% endfor %}</tr>
+    <tr><td class="muted">최대 폴링레이트</td>{% for m in selected %}<td>{{ '{:,}Hz'.format(m.polling_hz) if m.polling_hz else '-' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">센서</td>{% for m in selected %}<td>{{ m.sensor or '-' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">센서 최대 IPS</td>{% for m in selected %}<td>{{ m.ips ~ 'IPS' if m.ips else '-' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">특수 기능</td>{% for m in selected %}<td>{% if m.features %}<span class="badge feat">{{ m.features }}</span>{% else %}-{% endif %}</td>{% endfor %}</tr>
+    <tr><td class="muted">배터리</td>{% for m in selected %}<td>{{ '{}mAh'.format(m.battery_mah) if m.battery_mah else '-' }}</td>{% endfor %}</tr>
+    <tr><td class="muted">판매가</td>{% for m in selected %}<td>{{ m.price | won }}{% if m.list_price %} <span class="muted small"><s>{{ m.list_price | won }}</s></span>{% endif %}</td>{% endfor %}</tr>
+    <tr><td class="muted">가격대</td>{% for m in selected %}<td>{{ m.tier or '-' }}</td>{% endfor %}</tr>
+    {% set priced = selected | selectattr('price') | list %}
+    {% if priced | length > 1 %}
+    {% set cheapest = priced | sort(attribute='price') | first %}
+    <tr><td class="muted">가장 싼 모델과 차이</td>{% for m in selected %}<td>{% if m.price %}{{ '최저가' if m.id == cheapest.id else '+' ~ ((m.price - cheapest.price) | won) }}{% else %}-{% endif %}</td>{% endfor %}</tr>
+    {% endif %}
+  </table>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card"><h3>길이 (mm)</h3><div class="chart-box"><canvas id="lenChart"></canvas></div></div>
+  <div class="card"><h3>무게 (g)</h3><div class="chart-box"><canvas id="wChart"></canvas></div></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if selected %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+  // 서버(Flask)가 넘겨준 마우스 데이터를 그대로 그래프에 사용
+  const mice = {{ selected | tojson }};
+  const labels = mice.map(m => m.model);
+  const colors = mice.map(m => m.shape === '비대칭' ? '#f472b6' : '#4f8cff');
+  Chart.defaults.color = '#9aa1b2';
+  Chart.defaults.borderColor = '#2a2f3a';
+  function bar(id, data, min) {
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 6, maxBarThickness: 56 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+                 scales: { y: { min } } }
+    });
+  }
+  bar('lenChart', mice.map(m => m.length_mm), 100);
+  bar('wChart', mice.map(m => m.weight_g), 0);
+</script>
+{% endif %}
+{% endblock %}
