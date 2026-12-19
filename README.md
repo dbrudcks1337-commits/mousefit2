@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 작성자 | 유경찬 (2022143007) |
+| 배포 URL | https://mousefit-2.replit.app |
 | GitHub | https://github.com/dbrudcks1337-commits/mousefit2 |
 | 시연 영상 | https://youtu.be/VLO7Pi_9ZGM |
 | 개발 방식 | 바이브 코딩 (AI와 함께 개발) |
